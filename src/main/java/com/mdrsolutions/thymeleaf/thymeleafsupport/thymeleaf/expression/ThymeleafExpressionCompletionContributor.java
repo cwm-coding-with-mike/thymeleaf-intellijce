@@ -3,12 +3,20 @@ package com.mdrsolutions.thymeleaf.thymeleafsupport.thymeleaf.expression;
 import com.intellij.codeInsight.completion.*;
 import com.intellij.codeInsight.lookup.LookupElement;
 import com.intellij.codeInsight.lookup.LookupElementBuilder;
+import com.intellij.lang.java.JavaLanguage;
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.roots.ProjectRootModificationTracker;
+import com.intellij.openapi.util.Key;
 import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.patterns.PlatformPatterns;
 import com.intellij.patterns.StandardPatterns;
 import com.intellij.patterns.XmlPatterns;
 import com.intellij.psi.*;
+import com.intellij.psi.util.CachedValue;
+import com.intellij.psi.util.CachedValueProvider;
+import com.intellij.psi.util.CachedValuesManager;
+import com.intellij.psi.util.PsiModificationTracker;
 import com.intellij.psi.util.PsiUtil;
 import com.intellij.psi.xml.XmlAttribute;
 import com.intellij.psi.xml.XmlAttributeValue;
@@ -18,16 +26,20 @@ import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttrib
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.SpringModelAttributeUtil;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ThymeleafExpressionCompletionContributor extends CompletionContributor {
 
     public static final com.intellij.openapi.util.Key<String> FULL_PROP_CHAIN_KEY =
             com.intellij.openapi.util.Key.create("FULL_PROP_CHAIN");
-    private static final Map<PsiClass, Set<String>> PROPERTY_CHAIN_CACHE = new WeakHashMap<>();
+    private static final int PROPERTY_CHAIN_DEPTH = 4;
+    /** Property chains per class, keyed by depth; dropped automatically when Java code changes. */
+    private static final Key<CachedValue<Map<Integer, Set<String>>>> PROPERTY_CHAINS_KEY =
+            Key.create("thymeleaf.support.propertyChains");
 
     public ThymeleafExpressionCompletionContributor() {
         extend(
@@ -61,7 +73,6 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
                         // Basic suggestions ${}, #{}, *{}
                         for (ThymeleafExpressionSuggester.ExpressionSuggestion suggestion :
                                 ThymeleafExpressionSuggester.getSuggestionsForAttribute(attributeName)) {
-                            System.out.println("Basic suggestions: " + suggestion.template);
                             result.addElement(
                                     LookupElementBuilder.create(suggestion.template)
                                             .withPresentableText(suggestion.template)
@@ -138,8 +149,7 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
             PsiClass selectionClass = findClassForExpression(selectionExpression, project);
 
             if (selectionClass != null) {
-                Set<String> propertyChains = new TreeSet<>();
-                collectPropertyChains(selectionClass, "", propertyChains, 4);
+                Set<String> propertyChains = propertyChains(selectionClass, "", PROPERTY_CHAIN_DEPTH);
 
                 // Use the new filtered completion method
                 addFilteredCompletions(exprResult, propertyChains, typedPrefix, new AsteriskInsertHandler());
@@ -183,44 +193,50 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
         // REPLACE JUST THIS SECTION AS SHOWN ABOVE
         if (StringUtil.isNotEmpty(typedPrefix) || dummyIdentifierPosInValueText != -1) {
             for (ModelAttributeInfo modelAttr : SpringModelAttributeUtil.getModelAttributes(project)) {
-                Set<String> propertyChains = new TreeSet<>();
-                collectPropertyChains(modelAttr.psiClass, modelAttr.name, propertyChains, 4);
+                Set<String> propertyChains = propertyChains(modelAttr.psiClass, modelAttr.name, PROPERTY_CHAIN_DEPTH);
                 addFilteredCompletions(exprResult, propertyChains, typedPrefix, new DollarSignInsertHandler());
             }
         }
     }
 
+    /**
+     * Returns the property chains of {@code psiClass} (e.g. {@code address.city}) prefixed with {@code prefix}.
+     * Results are cached per class and depth and recomputed after Java code changes.
+     */
+    static Set<String> propertyChains(PsiClass psiClass, String prefix, int depth) {
+        if (psiClass == null || depth <= 0) return Set.of();
+        Map<Integer, Set<String>> byDepth = CachedValuesManager.getCachedValue(psiClass, PROPERTY_CHAINS_KEY, () ->
+                CachedValueProvider.Result.create(
+                        new ConcurrentHashMap<>(),
+                        PsiModificationTracker.getInstance(psiClass.getProject()).forLanguage(JavaLanguage.INSTANCE),
+                        ProjectRootModificationTracker.getInstance(psiClass.getProject())));
+        Set<String> chains = byDepth.get(depth);
+        if (chains == null) {
+            Set<String> computed = new TreeSet<>();
+            collectPropertyChains(psiClass, "", computed, depth);
+            chains = Collections.unmodifiableSet(computed);
+            byDepth.putIfAbsent(depth, chains);
+        }
+        if (prefix.isEmpty()) return chains;
+        Set<String> prefixed = new TreeSet<>();
+        for (String chain : chains) {
+            prefixed.add(prefix + "." + chain);
+        }
+        return prefixed;
+    }
+
     private static void collectPropertyChains(PsiClass psiClass, String currentPrefix, Set<String> result, int depth) {
         if (psiClass == null || depth <= 0) return;
-
-        // Check cache first
-        if (PROPERTY_CHAIN_CACHE.containsKey(psiClass)) {
-            Set<String> cached = PROPERTY_CHAIN_CACHE.get(psiClass);
-            for (String path : cached) {
-                result.add(currentPrefix.isEmpty() ? path : currentPrefix + "." + path);
-            }
-            return;
-        }
-
-        Set<String> classResults = new TreeSet<>();
         for (PsiField field : psiClass.getAllFields()) {
+            ProgressManager.checkCanceled();
             if (field.hasModifierProperty(PsiModifier.STATIC)) continue;
 
-            String path = field.getName();
-            classResults.add(path);
+            String path = currentPrefix.isEmpty() ? field.getName() : currentPrefix + "." + field.getName();
+            result.add(path);
 
-            PsiClass fieldType = PsiUtil.resolveClassInClassTypeOnly(field.getType());
             if (shouldRecurseIntoType(field.getType())) {
-                collectPropertyChains(fieldType, path, classResults, depth - 1);
+                collectPropertyChains(PsiUtil.resolveClassInClassTypeOnly(field.getType()), path, result, depth - 1);
             }
-        }
-
-        // Cache results for this class
-        PROPERTY_CHAIN_CACHE.put(psiClass, classResults);
-
-        // Add to final results with proper prefix
-        for (String path : classResults) {
-            result.add(currentPrefix.isEmpty() ? path : currentPrefix + "." + path);
         }
     }
 
@@ -258,8 +274,11 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
             XmlAttribute thEach = ((XmlTag) xmlTag).getAttribute("th:each");
             if (thEach != null) {
                 String eachValue = thEach.getValue();
-                // Extract the type part from "item : ${items}" pattern
-                return eachValue != null ? eachValue.split(":")[1].trim() : null;
+                // Extract the iterated expression from the "item : ${items}" pattern.
+                // While the user is still typing there may be no ":" yet.
+                if (eachValue == null) return null;
+                int colon = eachValue.indexOf(':');
+                return colon == -1 ? null : eachValue.substring(colon + 1).trim();
             }
         }
         return null;

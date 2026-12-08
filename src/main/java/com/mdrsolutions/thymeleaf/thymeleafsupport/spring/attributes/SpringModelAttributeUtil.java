@@ -1,52 +1,57 @@
 package com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes;
 
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.Key;
 import com.intellij.psi.*;
-import com.intellij.psi.search.GlobalSearchScope;
-import com.intellij.psi.search.searches.AnnotatedElementsSearch;
+import com.intellij.psi.util.CachedValue;
 import com.intellij.psi.util.PsiUtil;
+import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.SpringPsiUtil;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public class SpringModelAttributeUtil {
 
-    // Add relevant Spring controller annotations
-    private static final Set<String> CONTROLLER_ANNOTATIONS = Set.of(
-            "org.springframework.stereotype.Controller",
-            "org.springframework.web.bind.annotation.RestController"
+    private static final String MODEL_ATTRIBUTE = "org.springframework.web.bind.annotation.ModelAttribute";
+
+    /** Types whose addAttribute/addObject/put calls add to the view model. */
+    private static final Set<String> MODEL_TYPES = Set.of(
+            "org.springframework.ui.Model",
+            "org.springframework.ui.ModelMap",
+            "org.springframework.web.servlet.ModelAndView"
     );
+    /** A plain Map counts as the model only when Spring injects it as a handler parameter. */
+    private static final String MAP_TYPE = "java.util.Map";
+
+    private static final Set<String> ADD_METHODS = Set.of("addAttribute", "addObject", "put");
+
+    private static final Key<CachedValue<List<ModelAttributeInfo>>> CACHE_KEY =
+            Key.create("thymeleaf.support.modelAttributes");
 
     /**
-     * Returns all model attributes as a list of ModelAttributeInfo (name, type)
+     * Returns all model attributes found in the project's controllers, one entry per name and type.
+     * The result is cached and recomputed only after Java code changes.
      */
     public static List<ModelAttributeInfo> getModelAttributes(Project project) {
-        List<ModelAttributeInfo> results = new ArrayList<>();
+        return SpringPsiUtil.cached(project, CACHE_KEY, SpringModelAttributeUtil::scan, List.of());
+    }
 
-        for (String controllerAnnotation : CONTROLLER_ANNOTATIONS) {
-            PsiClass annoClass = JavaPsiFacade.getInstance(project)
-                    .findClass(controllerAnnotation, GlobalSearchScope.allScope(project));
-            if (annoClass == null) continue;
+    static List<ModelAttributeInfo> scan(@NotNull Project project) {
+        Map<String, ModelAttributeInfo> results = new LinkedHashMap<>();
 
-            Collection<PsiClass> controllers = AnnotatedElementsSearch.searchPsiClasses(
-                    annoClass, GlobalSearchScope.projectScope(project)).findAll();
+        for (PsiClass controller : SpringPsiUtil.findControllers(project)) {
+            for (PsiMethod method : controller.getMethods()) {
+                ProgressManager.checkCanceled();
+                Set<String> viewNames = getViewNamesFromMethod(method);
 
-            for (PsiClass controller : controllers) {
-                for (PsiMethod method : controller.getMethods()) {
-                    Set<String> viewNames = getViewNamesFromMethod(method);
-
-                    // 1. Handle @ModelAttribute methods
-                    processModelAttributeMethods(method, results, viewNames);
-
-                    // 2. Handle @ModelAttribute parameters
-                    processModelAttributeParameters(method, results, viewNames);
-
-                    // 3. Handle model.addAttribute() calls
-                    processModelAddAttributeCalls(method, results, viewNames);
-                }
+                processModelAttributeMethod(method, results, viewNames);
+                processModelAttributeParameters(method, results, viewNames);
+                processAddAttributeCalls(method, results, viewNames);
             }
         }
-        return results;
+        return List.copyOf(results.values());
     }
 
     private static Set<String> getViewNamesFromMethod(PsiMethod method) {
@@ -55,113 +60,108 @@ public class SpringModelAttributeUtil {
             @Override
             public void visitReturnStatement(@NotNull PsiReturnStatement statement) {
                 PsiExpression expr = statement.getReturnValue();
-                if (expr instanceof PsiLiteralExpression) {
-                    Object value = ((PsiLiteralExpression) expr).getValue();
-                    if (value instanceof String) {
-                        String viewName = ((String) value).replaceAll("\"", "");
-                        if (viewName.endsWith(".html")) {
-                            viewNames.add(viewName.substring(0, viewName.length() - 5));
-                        } else {
-                            viewNames.add(viewName);
-                        }
-                    }
+                if (expr instanceof PsiLiteralExpression literal && literal.getValue() instanceof String viewName) {
+                    viewNames.add(viewName.endsWith(".html")
+                            ? viewName.substring(0, viewName.length() - 5)
+                            : viewName);
                 }
                 super.visitReturnStatement(statement);
+            }
+
+            @Override
+            public void visitClass(@NotNull PsiClass aClass) {
+                // Don't descend into anonymous/local classes.
+            }
+
+            @Override
+            public void visitLambdaExpression(@NotNull PsiLambdaExpression expression) {
+                // Returns inside lambdas are not view names.
             }
         });
         return viewNames;
     }
 
-    private static void processModelAttributeMethods(PsiMethod method,
-                                                     List<ModelAttributeInfo> results,
-                                                     Set<String> viewNames) {
-        PsiAnnotation modelAttributeAnno = method.getAnnotation(
-                "org.springframework.web.bind.annotation.ModelAttribute");
-        if (modelAttributeAnno != null) {
-            String name = method.getName();
-            PsiAnnotationMemberValue valueAttr = modelAttributeAnno.findAttributeValue("value");
-            if (valueAttr != null) {
-                name = valueAttr.getText().replaceAll("\"", "");
-            }
-            PsiType returnType = method.getReturnType();
-            if (returnType != null) {
-                PsiClass typeClass = PsiUtil.resolveClassInClassTypeOnly(returnType);
-                if (typeClass != null) {
-                    results.add(new ModelAttributeInfo(name, typeClass, new HashSet<>(viewNames)));
-                }
-            }
-        }
+    /** {@code @ModelAttribute} on a method: the return value becomes a model attribute. */
+    private static void processModelAttributeMethod(PsiMethod method,
+                                                    Map<String, ModelAttributeInfo> results,
+                                                    Set<String> viewNames) {
+        PsiAnnotation annotation = method.getAnnotation(MODEL_ATTRIBUTE);
+        if (annotation == null) return;
+        PsiType returnType = method.getReturnType();
+        if (returnType == null || PsiTypes.voidType().equals(returnType)) return;
+
+        String name = SpringPsiUtil.firstDeclaredString(annotation, "value", "name");
+        if (name == null) name = SpringPsiUtil.conventionName(returnType);
+        add(results, name, returnType, viewNames);
     }
 
+    /** {@code @ModelAttribute} on a parameter: the bound object is exposed to the view. */
     private static void processModelAttributeParameters(PsiMethod method,
-                                                        List<ModelAttributeInfo> results,
+                                                        Map<String, ModelAttributeInfo> results,
                                                         Set<String> viewNames) {
         for (PsiParameter param : method.getParameterList().getParameters()) {
-            PsiAnnotation modelAttributeAnno = param.getAnnotation(
-                    "org.springframework.web.bind.annotation.ModelAttribute");
-            if (modelAttributeAnno != null) {
-                String name = param.getName();
-                PsiAnnotationMemberValue val = modelAttributeAnno.findAttributeValue("value");
-                if (val != null) name = val.getText().replaceAll("\"", "");
-                PsiType type = param.getType();
-                PsiClass typeClass = PsiUtil.resolveClassInClassTypeOnly(type);
-                if (typeClass != null) {
-                    results.add(new ModelAttributeInfo(name, typeClass, new HashSet<>(viewNames)));
-                }
-            }
-
-            // Also handle Model/ModelMap parameters
-            if (isModelType(param.getType())) {
-                method.accept(new JavaRecursiveElementWalkingVisitor() {
-                    @Override
-                    public void visitMethodCallExpression(@NotNull PsiMethodCallExpression expr) {
-                        checkForAddAttributeCall(expr, param.getName(), results, viewNames);
-                        super.visitMethodCallExpression(expr);
-                    }
-                });
-            }
+            PsiAnnotation annotation = param.getAnnotation(MODEL_ATTRIBUTE);
+            if (annotation == null) continue;
+            String name = SpringPsiUtil.firstDeclaredString(annotation, "value", "name");
+            if (name == null) name = SpringPsiUtil.conventionName(param.getType());
+            add(results, name, param.getType(), viewNames);
         }
     }
 
-    private static void processModelAddAttributeCalls(PsiMethod method,
-                                                      List<ModelAttributeInfo> results,
-                                                      Set<String> viewNames) {
-        method.accept(new JavaRecursiveElementWalkingVisitor() {
+    /** {@code model.addAttribute("name", value)}, {@code model.addAttribute(value)}, {@code mav.addObject(...)}, {@code map.put(...)}. */
+    private static void processAddAttributeCalls(PsiMethod method,
+                                                 Map<String, ModelAttributeInfo> results,
+                                                 Set<String> viewNames) {
+        PsiCodeBlock body = method.getBody();
+        if (body == null) return;
+        body.accept(new JavaRecursiveElementWalkingVisitor() {
             @Override
-            public void visitMethodCallExpression(@NotNull PsiMethodCallExpression expr) {
-                checkForAddAttributeCall(expr, "model", results, viewNames);
-                super.visitMethodCallExpression(expr);
+            public void visitMethodCallExpression(@NotNull PsiMethodCallExpression call) {
+                super.visitMethodCallExpression(call);
+                String methodName = call.getMethodExpression().getReferenceName();
+                if (methodName == null || !ADD_METHODS.contains(methodName)) return;
+                if (!isModelQualifier(call.getMethodExpression().getQualifierExpression(), method)) return;
+
+                PsiExpression[] args = call.getArgumentList().getExpressions();
+                if (args.length == 2) {
+                    List<String> names = SpringPsiUtil.stringValues(args[0]);
+                    if (!names.isEmpty()) {
+                        add(results, names.get(0), args[1].getType(), viewNames);
+                    }
+                } else if (args.length == 1 && !"put".equals(methodName)) {
+                    PsiType type = args[0].getType();
+                    add(results, SpringPsiUtil.conventionName(type), type, viewNames);
+                }
             }
         });
     }
 
-    private static void checkForAddAttributeCall(PsiMethodCallExpression expr,
-                                                 String expectedQualifierName,
-                                                 List<ModelAttributeInfo> results,
-                                                 Set<String> viewNames) {
-        PsiReferenceExpression ref = expr.getMethodExpression();
-        if (ref.getReferenceName() != null && ref.getReferenceName().equals("addAttribute")) {
-            PsiExpression qualifier = ref.getQualifierExpression();
-            if (qualifier != null && qualifier.getText().equals(expectedQualifierName)) {
-                PsiExpression[] args = expr.getArgumentList().getExpressions();
-                if (args.length >= 2 && args[0] instanceof PsiLiteralExpression) {
-                    String name = ((PsiLiteralExpression) args[0]).getValue() + "";
-                    PsiType type = args[1].getType();
-                    PsiClass typeClass = PsiUtil.resolveClassInClassTypeOnly(type);
-                    if (typeClass != null && !"null".equals(name)) {
-                        results.add(new ModelAttributeInfo(name, typeClass, new HashSet<>(viewNames)));
-                    }
-                }
-            }
-        }
+    /** True when the call qualifier is a variable of a model type (or a Map handler parameter). */
+    private static boolean isModelQualifier(@Nullable PsiExpression qualifier, PsiMethod method) {
+        if (!(qualifier instanceof PsiReferenceExpression reference)) return false;
+        if (!(reference.resolve() instanceof PsiVariable variable)) return false;
+        String typeName = SpringPsiUtil.erasedName(variable.getType());
+        if (typeName == null) return false;
+        if (MODEL_TYPES.contains(typeName)) return true;
+        return MAP_TYPE.equals(typeName)
+                && variable instanceof PsiParameter parameter
+                && parameter.getDeclarationScope() == method;
     }
 
-    private static boolean isModelType(PsiType type) {
-        if (type == null) return false;
-        String canonicalText = type.getCanonicalText();
-        return canonicalText.equals("org.springframework.ui.Model") ||
-                canonicalText.equals("org.springframework.ui.ModelMap") ||
-                canonicalText.equals("java.util.Map") ||
-                canonicalText.equals("org.springframework.web.servlet.ModelAndView");
+    private static void add(Map<String, ModelAttributeInfo> results,
+                            @Nullable String name,
+                            @Nullable PsiType type,
+                            Set<String> viewNames) {
+        if (name == null || name.isBlank()) return;
+        PsiClass typeClass = PsiUtil.resolveClassInClassTypeOnly(type);
+        if (typeClass == null) return;
+
+        String key = name + "|" + typeClass.getQualifiedName();
+        ModelAttributeInfo existing = results.get(key);
+        if (existing != null) {
+            existing.viewNames.addAll(viewNames);
+        } else {
+            results.put(key, new ModelAttributeInfo(name, typeClass, new HashSet<>(viewNames)));
+        }
     }
 }

@@ -1,21 +1,72 @@
 # Thymeleaf Support
 
-**Thymeleaf Support** is an IntelliJ IDEA plugin designed to enhance the development experience for building web applications using Thymeleaf templates. This plugin provides comprehensive autocompletion for common Thymeleaf attributes and dialects, allowing developers to quickly and accurately build templates with ease.
+**Thymeleaf Support** is an IntelliJ IDEA plugin for building web applications with Thymeleaf templates. It adds attribute completion for the Thymeleaf, Spring Security and Layout dialects, plus Spring-aware completion of model attributes and controller URLs.
 
-## Supported Thymeleaf namespaces:
-- `th:` Thymeleaf core attributes (e.g., `th:text`, `th:if`, `th:each`, and more)
-- `sec:` Spring Security attributes (e.g., `sec:authorize`, `sec:authentication`)
-- `layout:` Layout dialect attributes (e.g., `layout:decorator`, `layout:fragment`)
-- `th:block:` Support for Thymeleaf Synthetic blocks (e.g., `<th:block...></th:block>`)
+[Install from JetBrains Marketplace](https://plugins.jetbrains.com/search?search=Thymeleaf%20Support) · Requires IntelliJ IDEA 2024.2 or newer
 
-## Key Features:
-- Autocompletion for Thymeleaf, Spring Security, and Layout dialect attributes
-- Detailed tooltips for attributes with descriptions
-- Seamless integration with IntelliJ IDEA’s HTML and XML editors
+## Features
 
-This plugin is perfect for developers working with Spring Boot and Thymeleaf, reducing the manual effort required to build dynamic templates and enhancing the overall productivity of Thymeleaf-based projects.
+### Attribute completion
+- `th:` Thymeleaf core attributes (`th:text`, `th:if`, `th:each`, `th:field`, `th:errors`, `th:errorclass` and more), with descriptions
+- `sec:` Spring Security attributes (`sec:authorize`, `sec:authentication`)
+- `layout:` Layout dialect attributes (`layout:decorate`, `layout:fragment`)
+- The synthetic `<th:block>` element, without "unknown tag" warnings
 
-For more information, visit the [Thymeleaf project website](https://www.thymeleaf.org).
+### Spring model completion: `${...}`
+The plugin scans your `@Controller` classes for model attributes:
+
+```java
+@ModelAttribute
+public User currentUser() { ... }            // available as ${user}
+
+@GetMapping("/orders")
+public String orders(Model model) {
+    model.addAttribute("orders", orderService.findAll());   // ${orders}
+    model.addAttribute(new Cart());                         // ${cart}
+    return "orders";
+}
+```
+
+Inside `${...}` you get the attribute names and their nested properties, e.g. `${user.address.city}`. Attributes without an explicit name follow Spring's naming convention (`User` → `user`, `List<Order>` → `orderList`).
+
+### Selection completion: `*{...}`
+Inside an element with `th:object="${user}"`, `*{...}` completes the properties of `user`.
+
+### Controller URL completion: `th:href` and `th:action`
+Mappings from `@Controller` and `@RestController` classes are offered as `@{...}` links, labelled with the HTTP method and handler:
+
+```java
+@Controller
+@RequestMapping("/users")
+public class UserController {
+    @GetMapping            public String list() { ... }   // @{/users}
+    @GetMapping("/{id}")   public String view() { ... }   // @{/users/{id}}
+    @PostMapping(Paths.SAVE) public String save() { ... } // constants are resolved
+}
+```
+
+### Expression templates
+Each attribute suggests the expression types that suit it: `${}`, `*{}`, `#{message.key}`, `@{/path}` and `~{fragment}`.
+
+### Namespace actions
+Right-click an HTML file and choose **Add Thymeleaf Namespace**, **Add Thymeleaf Layout Namespace** or **Add Thymeleaf Spring Security Namespace**.
+
+## Performance
+Controller and model scans are cached and refreshed automatically when Java code changes, so typing in templates stays fast on large projects. Scans pause while IntelliJ is indexing.
+
+## Limitations
+- Spring completion reads Java controllers; Kotlin controllers are not scanned yet.
+- Model attributes are collected project-wide; they are not yet filtered by the template a controller returns.
+
+## Building from source
+```bash
+./gradlew build        # compile, run tests, build the plugin zip
+./gradlew runIde       # launch a sandbox IDE with the plugin
+./gradlew verifyPlugin # JetBrains Plugin Verifier
+```
+Requires JDK 21. The plugin zip is written to `build/distributions/`.
+
+For more about Thymeleaf, visit the [Thymeleaf project website](https://www.thymeleaf.org).
 
 **🎓 Used In My Course**
 I created this plugin to assist with a course I wrote for LinkedIn Learning,

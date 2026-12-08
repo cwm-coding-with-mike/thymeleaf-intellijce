@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.3] - 2026-12-08
+
+### Bug Fixes
+- `@ModelAttribute` methods and parameters without an explicit name no longer produce a blank attribute name; the name now follows Spring's convention (`User` → `user`, `List<User>` → `userList`). Both `value` and `name` are read. (#11)
+- `model.addAttribute(...)` attributes are reported once, for Model parameters of any name; `addAttribute(value)`, `ModelAndView.addObject(...)` and `Map` parameters are also recognised. (#12)
+- Controller URL completion includes bare mappings (`@GetMapping` on a class path), emits one URL per path for `{"/a", "/b"}`, resolves constants such as `Paths.HOME`, normalises slashes and reads `RequestMethod` values properly. (#13)
+- Nested property completion uses a thread-safe cache that refreshes when classes change, instead of a static `WeakHashMap` that kept stale results until restart. (#14)
+- Controller and model scans are cached per project and recomputed only when Java code or project roots change, so editing templates no longer rescans every controller on each completion. Scans are skipped while indexing and respond to cancellation. (#15)
+- Typing an incomplete `th:each` (no `:` yet) no longer throws an exception during completion.
+- Removed a debug `System.out.println` from expression completion.
+
+### Tests
+- Added IntelliJ platform tests for the controller URL scanner, model attribute scanner, cache invalidation and template completion. They run in CI as part of `./gradlew build`. (#16)
+
+### Documentation
+- Trimmed the Marketplace change notes to recent releases with accurate compatibility. (#17)
+- README and plugin description now cover model attribute, property and controller URL completion. (#18)
+
 ## [1.2.2] - 2026-09-04
 
 ### Compatibility
