@@ -87,6 +87,9 @@ Each attribute suggests the expression types that suit it: `${}`, `*{}`, `#{mess
 ### Namespace actions
 Right-click an HTML file and choose **Add Thymeleaf Namespace**, **Add Thymeleaf Layout Namespace** or **Add Thymeleaf Spring Security Namespace**.
 
+### Static resources: `th:href` and `th:src`
+**Cmd/Ctrl + Click** a local file URL such as `@{/css/app.css}`, `@{/js/app.js}` or `@{/images/logo.png}` to open the file. Click a folder segment (`css`) to open the folder. Completion suggests folders and files as you type `@{/css/`. Files are looked up in Spring Boot's static folders (`static/`, `public/`, `resources/`, `META-INF/resources/`), or in `spring.web.resources.static-locations` if set, and in `src/main/webapp`. `spring.mvc.static-path-pattern` (e.g. `/assets/**`) is respected. URLs handled by a controller still go to the controller.
+
 ### Highlighting known names
 Names the plugin recognises inside `${...}` and `*{...}` are colored. These are exactly the names Cmd/Ctrl + Click works on:
 - **model attributes** (bold, Java field color),
