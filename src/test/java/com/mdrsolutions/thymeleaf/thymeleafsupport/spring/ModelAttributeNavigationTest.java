@@ -5,7 +5,7 @@ import com.intellij.psi.xml.XmlAttributeValue;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.ThymeleafTestCase;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionNames;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeTarget;
-import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeReferenceContributor.ModelAttributeReference;
+import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionReferenceContributor.ModelAttributeReference;
 
 import java.util.Arrays;
 import java.util.List;

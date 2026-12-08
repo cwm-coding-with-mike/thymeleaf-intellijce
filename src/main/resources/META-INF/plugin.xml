@@ -101,7 +101,7 @@
         <completion.contributor language="HTML"
                                 implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.FormFieldNameCompletionContributor"/>
         <psi.referenceContributor language="XML"
-                                  implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeReferenceContributor"/>
+                                  implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionReferenceContributor"/>
         <localInspection language="HTML" shortName="ThymeleafDuplicateFragment"
                          displayName="Duplicate Thymeleaf fragment name" groupName="Thymeleaf"
                          enabledByDefault="true" level="WARNING"

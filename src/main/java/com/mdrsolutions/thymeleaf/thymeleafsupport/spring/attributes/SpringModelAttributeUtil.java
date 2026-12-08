@@ -91,7 +91,7 @@ public class SpringModelAttributeUtil {
         void add(@Nullable String name, @Nullable PsiType type, @NotNull PsiElement target) {
             if (name == null || name.isBlank()) return;
             sources.computeIfAbsent(name, n -> new ArrayList<>())
-                    .add(new ModelAttributeSource(name, target, method, viewNames));
+                    .add(new ModelAttributeSource(name, target, method, viewNames, type));
             SpringModelAttributeUtil.add(results, name, type, viewNames);
         }
     }

@@ -31,6 +31,11 @@ Inside `${...}` you get the attribute names and their nested properties, e.g. `$
 
 **Cmd/Ctrl + Click** a model attribute, e.g. `${enrollmentQueue}`, to jump to the controller line that adds it (`model.addAttribute(...)`, `addObject`, or a `@ModelAttribute` method or parameter). If several controllers add the same name, only those that render the current template are offered, including attributes added in helper methods such as `populateClearanceModel(model)`. If none of them renders it, all are listed. Loop and `th:with` variables with the same name are left alone.
 
+Cmd/Ctrl + Click also works on the rest of an expression:
+- **Loop and `th:with` variables:** `request` in `${request.campusCode}` jumps to `th:each="request : ${enrollmentQueue}"`, including status variables (`requestStat`, or `th:each="r, stat : ..."`). Nested loops pick the closest declaration.
+- **Properties and methods:** `campusCode` jumps to the field, getter (`getX()` / `isX()`), or record component on the Java type, following generics through lists, arrays, maps (`th:each` over a map gives `Map.Entry`), `[index]` access, method calls such as `.size()`, and `th:with` variables.
+- **Selection expressions:** `*{name}` jumps to the property on the `th:object` (or form object) type.
+
 ### Selection completion: `*{...}`
 `*{...}` completes the properties of the nearest `th:object`, whether it's on the same tag or on a parent such as the `<form>`. Property chains work too, e.g. `th:object="${student.address}"`.
 
