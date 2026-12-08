@@ -19,7 +19,7 @@
     <ul>
       <li><code>${...}</code>: model attributes from your controllers (<code>@ModelAttribute</code>, <code>model.addAttribute(...)</code>) and their nested properties, e.g. <code>${user.address.city}</code></li>
       <li><code>*{...}</code>: properties of the <code>th:object</code> in scope</li>
-      <li><code>th:href</code> / <code>th:action</code>: <code>@{...}</code> URLs from <code>@Controller</code> and <code>@RestController</code> mappings, labelled with HTTP method and handler</li>
+      <li><code>th:href</code> / <code>th:action</code>: <code>@{...}</code> URLs from <code>@Controller</code> and <code>@RestController</code> mappings, labelled with HTTP method and handler; Cmd/Ctrl + Click a URL to open its controller method</li>
       <li><code>th:insert</code> / <code>th:replace</code> / <code>th:include</code>: template and fragment names from your project, e.g. <code>~{fragments/header :: siteHeader}</code>, plus template names for <code>layout:decorate</code>; Cmd/Ctrl + Click opens the template or fragment, and missing ones are flagged</li>
       <li>Expression templates suited to each attribute: <code>${}</code>, <code>*{}</code>, <code>#{...}</code>, <code>@{...}</code> and <code>~{...}</code></li>
     </ul>
@@ -95,6 +95,8 @@
                          implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.fragment.ThymeleafDuplicateFragmentInspection"/>
         <psi.referenceContributor language="XML"
                                   implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.fragment.FragmentReferenceContributor"/>
+        <psi.referenceContributor language="XML"
+                                  implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.ControllerUrlReferenceContributor"/>
         <localInspection language="HTML" shortName="ThymeleafUnresolvedFragment"
                          displayName="Unresolved Thymeleaf template or fragment" groupName="Thymeleaf"
                          enabledByDefault="true" level="WARNING"
