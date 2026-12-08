@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 - `*{...}` completion falls back to the form object of the controller method that handles the enclosing form's `th:action` (matching the form's method) when there is no `th:object`. (#26)
 - `name="..."` completion on form controls: the `th:action` handler's `@RequestParam` names and the form object's properties. (#26)
 - Cmd/Ctrl + Click a model attribute in `${...}` to jump to the controller code that adds it. With several matches, only the controllers that render the current template are offered (following helper methods to the handlers that call them), otherwise all of them. (#29)
+- Cmd/Ctrl + Click on the rest of an expression: `th:each` / `th:with` variables (including status variables) jump to their declaration, and properties and methods (`${request.campusCode}`, `*{name}`, `${list[0].x}`, `${items.size()}`) jump to the field, getter, record component or method, with generics followed through collections, arrays and maps. (#24)
+- The Choose Declaration list for a model attribute shows `Controller.method()` with `File.java:line` for each entry. (#29)
 
 ### Bug Fixes
 - `*{...}` completion now finds `th:object` on parent tags such as `<form>`, uses the innermost one, supports property chains like `${student.address}`, and works in `data-th-*` attributes. (#25)
