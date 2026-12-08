@@ -1,122 +1,114 @@
 package com.mdrsolutions.thymeleaf.thymeleafsupport.spring;
 
+import com.intellij.openapi.progress.ProgressManager;
 import com.intellij.openapi.project.Project;
+import com.intellij.openapi.util.Key;
 import com.intellij.psi.*;
-import com.intellij.psi.search.GlobalSearchScope;
-import com.intellij.psi.search.searches.AnnotatedElementsSearch;
+import com.intellij.psi.util.CachedValue;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public class ControllerUrlUtil {
-    // List of Spring mapping annotation names to check
-    private static final Set<String> MAPPING_ANNOTATIONS = Set.of(
-            "org.springframework.web.bind.annotation.RequestMapping",
-            "org.springframework.web.bind.annotation.GetMapping",
-            "org.springframework.web.bind.annotation.PostMapping",
-            "org.springframework.web.bind.annotation.PutMapping",
-            "org.springframework.web.bind.annotation.DeleteMapping",
-            "org.springframework.web.bind.annotation.PatchMapping"
+
+    private static final String REQUEST_MAPPING = "org.springframework.web.bind.annotation.RequestMapping";
+
+    /** Spring mapping annotations and the HTTP method each one implies ("" = read the "method" attribute). */
+    private static final Map<String, String> MAPPING_ANNOTATIONS = Map.of(
+            REQUEST_MAPPING, "",
+            "org.springframework.web.bind.annotation.GetMapping", "GET",
+            "org.springframework.web.bind.annotation.PostMapping", "POST",
+            "org.springframework.web.bind.annotation.PutMapping", "PUT",
+            "org.springframework.web.bind.annotation.DeleteMapping", "DELETE",
+            "org.springframework.web.bind.annotation.PatchMapping", "PATCH"
     );
 
-    // Class-level controller annotations
-    private static final Set<String> CONTROLLER_ANNOTATIONS = Set.of(
-            "org.springframework.stereotype.Controller",
-            "org.springframework.web.bind.annotation.RestController"
-    );
+    private static final Key<CachedValue<List<ControllerMappingInfo>>> CACHE_KEY =
+            Key.create("thymeleaf.support.controllerUrls");
 
     /**
-     * Scans the project for @Controller/@RestController classes and finds mapped URLs.
+     * Returns the URLs mapped by {@code @Controller}/{@code @RestController} classes in the project.
+     * The result is cached and recomputed only after Java code changes.
      */
     public static List<ControllerMappingInfo> getControllerUrls(@NotNull Project project) {
+        return SpringPsiUtil.cached(project, CACHE_KEY, ControllerUrlUtil::scan, List.of());
+    }
+
+    static List<ControllerMappingInfo> scan(@NotNull Project project) {
+        Set<String> seen = new HashSet<>();
         List<ControllerMappingInfo> result = new ArrayList<>();
 
-        for (String controllerAnnotation : CONTROLLER_ANNOTATIONS) {
-            PsiClass annoClass = JavaPsiFacade.getInstance(project)
-                    .findClass(controllerAnnotation, GlobalSearchScope.allScope(project));
-            if (annoClass == null) continue;
+        for (PsiClass controllerClass : SpringPsiUtil.findControllers(project)) {
+            PsiAnnotation classMapping = findMapping(controllerClass.getModifierList());
+            List<String> prefixes = classMapping == null ? List.of("") : paths(classMapping);
 
-            Collection<PsiClass> controllerClasses = AnnotatedElementsSearch
-                    .searchPsiClasses(annoClass, GlobalSearchScope.projectScope(project)).findAll();
-            for (PsiClass controllerClass : controllerClasses) {
-                String classPrefix = extractMappingValue(controllerClass.getAnnotations());
+            for (PsiMethod method : controllerClass.getMethods()) {
+                ProgressManager.checkCanceled();
+                PsiAnnotation methodMapping = findMapping(method.getModifierList());
+                if (methodMapping == null) continue;
 
-                for (PsiMethod method : controllerClass.getMethods()) {
-                    String methodMapping = extractMappingValue(method.getAnnotations());
-                    String httpMethod = extractHttpMethod(method.getAnnotations()); // You'll define this helper
-                    if (methodMapping != null && !methodMapping.isEmpty()) {
-                        StringBuilder fullPath = new StringBuilder();
-                        if (classPrefix != null && !classPrefix.isEmpty()) {
-                            String prefix = classPrefix.endsWith("/") ?
-                                    classPrefix.substring(0, classPrefix.length() - 1) : classPrefix;
-                            fullPath.append(prefix);
+                String httpMethod = httpMethod(methodMapping);
+                for (String prefix : prefixes) {
+                    for (String path : paths(methodMapping)) {
+                        String url = join(prefix, path);
+                        if (seen.add(httpMethod + " " + url + " " + controllerClass.getName() + "#" + method.getName())) {
+                            result.add(new ControllerMappingInfo(url, httpMethod, controllerClass.getName(), method.getName()));
                         }
-                        if (methodMapping != null && !methodMapping.isEmpty()) {
-                            if (!methodMapping.startsWith("/")) {
-                                fullPath.append("/");
-                            }
-                            fullPath.append(methodMapping);
-                        }
-                        // Create the info object
-                        ControllerMappingInfo info = new ControllerMappingInfo(
-                                fullPath.toString(),
-                                httpMethod,
-                                controllerClass.getName(),
-                                method.getName()
-                        );
-                        result.add(info);
                     }
                 }
             }
         }
-        return result;
+        return List.copyOf(result);
     }
 
-    private static String extractHttpMethod(PsiAnnotation[] annotations) {
-        for (PsiAnnotation annotation : annotations) {
-            String qname = annotation.getQualifiedName();
-            if (qname == null) continue;
-            if (qname.endsWith("GetMapping")) return "GET";
-            if (qname.endsWith("PostMapping")) return "POST";
-            if (qname.endsWith("PutMapping")) return "PUT";
-            if (qname.endsWith("DeleteMapping")) return "DELETE";
-            if (qname.endsWith("PatchMapping")) return "PATCH";
-            if (qname.endsWith("RequestMapping")) {
-                PsiAnnotationMemberValue methodValue = annotation.findDeclaredAttributeValue("method");
-                if (methodValue != null) {
-                    String text = methodValue.getText();
-                    if (text.contains("GET")) return "GET";
-                    if (text.contains("POST")) return "POST";
-                    if (text.contains("PUT")) return "PUT";
-                    if (text.contains("DELETE")) return "DELETE";
-                    if (text.contains("PATCH")) return "PATCH";
-                }
-                return "ANY";
-            }
-        }
-        return "ANY";
-    }
-
-
-    /**
-     * Extracts the first value from supported mapping annotations ("/path").
-     */
-    private static String extractMappingValue(PsiAnnotation[] annotations) {
-        for (PsiAnnotation annotation : annotations) {
-            String qname = annotation.getQualifiedName();
-            if (qname != null && MAPPING_ANNOTATIONS.contains(qname)) {
-                PsiAnnotationMemberValue value = annotation.findDeclaredAttributeValue("value");
-                if (value == null) value = annotation.findDeclaredAttributeValue("path");
-                if (value != null) {
-                    String text = value.getText();
-                    // Remove braces, quotes
-                    if (text.startsWith("{")) text = text.substring(1, text.length()-1);
-                    text = text.replaceAll("\"", "").trim();
-                    return text;
-                }
+    private static @Nullable PsiAnnotation findMapping(@Nullable PsiModifierList modifierList) {
+        if (modifierList == null) return null;
+        for (PsiAnnotation annotation : modifierList.getAnnotations()) {
+            if (MAPPING_ANNOTATIONS.containsKey(annotation.getQualifiedName())) {
+                return annotation;
             }
         }
         return null;
     }
-}
 
+    /** Paths declared in value/path; a mapping with no path maps to "" (the class-level path). */
+    private static List<String> paths(@NotNull PsiAnnotation mapping) {
+        List<String> values = SpringPsiUtil.stringValues(mapping.findDeclaredAttributeValue("value"));
+        if (values.isEmpty()) {
+            values = SpringPsiUtil.stringValues(mapping.findDeclaredAttributeValue("path"));
+        }
+        return values.isEmpty() ? List.of("") : values;
+    }
+
+    static String httpMethod(@NotNull PsiAnnotation mapping) {
+        String implied = MAPPING_ANNOTATIONS.get(mapping.getQualifiedName());
+        if (implied != null && !implied.isEmpty()) return implied;
+
+        PsiAnnotationMemberValue methodValue = mapping.findDeclaredAttributeValue("method");
+        if (methodValue == null) return "ANY";
+
+        List<PsiAnnotationMemberValue> values = new ArrayList<>();
+        if (methodValue instanceof PsiArrayInitializerMemberValue array) {
+            values.addAll(Arrays.asList(array.getInitializers()));
+        } else {
+            values.add(methodValue);
+        }
+        StringJoiner methods = new StringJoiner(",");
+        for (PsiAnnotationMemberValue value : values) {
+            if (value instanceof PsiReferenceExpression reference && reference.getReferenceName() != null) {
+                methods.add(reference.getReferenceName());
+            }
+        }
+        return methods.length() == 0 ? "ANY" : methods.toString();
+    }
+
+    /** Joins a class prefix and a method path into a normalized URL starting with "/". */
+    static String join(String prefix, String path) {
+        String url = ("/" + prefix.trim() + "/" + path.trim()).replaceAll("/{2,}", "/");
+        if (url.length() > 1 && url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        return url;
+    }
+}
