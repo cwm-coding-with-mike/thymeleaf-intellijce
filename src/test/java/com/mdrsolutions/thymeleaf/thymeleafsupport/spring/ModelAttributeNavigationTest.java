@@ -4,6 +4,7 @@ import com.intellij.psi.*;
 import com.intellij.psi.xml.XmlAttributeValue;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.ThymeleafTestCase;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionNames;
+import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeTarget;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeReferenceContributor.ModelAttributeReference;
 
 import java.util.Arrays;
@@ -107,8 +108,9 @@ public class ModelAttributeNavigationTest extends ThymeleafTestCase {
         return Arrays.stream(reference.multiResolve(false))
                 .map(ResolveResult::getElement)
                 .map(e -> {
-                    PsiClass owner = com.intellij.psi.util.PsiTreeUtil.getParentOfType(e, PsiClass.class, false);
-                    return owner.getName() + ":" + e.getText();
+                    PsiElement anchor = ((ModelAttributeTarget) e).getAnchor();
+                    PsiClass owner = com.intellij.psi.util.PsiTreeUtil.getParentOfType(anchor, PsiClass.class, false);
+                    return owner.getName() + ":" + anchor.getText();
                 })
                 .toList();
     }
@@ -134,9 +136,21 @@ public class ModelAttributeNavigationTest extends ThymeleafTestCase {
         ModelAttributeReference reference = referenceAt("finance/clearance",
                 "<p th:text=\"${current<caret>Campus}\"></p>");
         assertNotNull(reference);
-        PsiElement target = reference.multiResolve(false)[0].getElement();
+        PsiElement target = ((ModelAttributeTarget) reference.multiResolve(false)[0].getElement()).getAnchor();
         assertInstanceOf(target, PsiMethod.class);
         assertEquals("currentCampus", ((PsiMethod) target).getName());
+    }
+
+    /** What IntelliJ's "Choose Declaration" list shows for each entry. */
+    public void testChooserShowsControllerMethodAndLine() {
+        ModelAttributeReference reference = referenceAt("shared/queue",
+                "<tr th:each=\"r : ${enrollment<caret>Queue}\"></tr>");
+        List<String> rows = Arrays.stream(reference.multiResolve(false))
+                .map(r -> com.intellij.codeInsight.navigation.UtilKt.targetPresentation(r.getElement()))
+                .map(p -> p.getPresentableText() + " | " + p.getContainerText())
+                .toList();
+        assertTrue(rows.toString(), rows.contains("FinanceController.populateClearanceModel() | FinanceController.java:21"));
+        assertTrue(rows.toString(), rows.stream().filter(r -> r.startsWith("RecordsController.index() | RecordsController.java:")).count() == 2);
     }
 
     public void testInsideConditionalAndUrl() {

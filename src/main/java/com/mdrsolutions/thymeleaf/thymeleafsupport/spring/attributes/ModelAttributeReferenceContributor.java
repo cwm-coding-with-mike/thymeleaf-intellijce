@@ -85,7 +85,7 @@ public class ModelAttributeReferenceContributor extends PsiReferenceContributor 
             List<ModelAttributeSource> chosen = rendering.isEmpty() ? sources : rendering;
             List<ResolveResult> results = new ArrayList<>();
             for (ModelAttributeSource source : chosen) {
-                if (source.target().isValid()) results.add(new PsiElementResolveResult(source.target()));
+                if (source.target().isValid()) results.add(new PsiElementResolveResult(new ModelAttributeTarget(source)));
             }
             return results.toArray(ResolveResult.EMPTY_ARRAY);
         }
