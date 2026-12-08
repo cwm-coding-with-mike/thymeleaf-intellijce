@@ -22,6 +22,7 @@ import com.intellij.psi.xml.XmlAttribute;
 import com.intellij.psi.xml.XmlAttributeValue;
 import com.intellij.psi.xml.XmlTag;
 import com.intellij.util.ProcessingContext;
+import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.FormBindingUtil;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ModelAttributeInfo;
 import com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.SpringModelAttributeUtil;
 import org.jetbrains.annotations.NotNull;
@@ -47,9 +48,9 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
                 PlatformPatterns.psiElement()
                         .withParent(XmlPatterns.xmlAttributeValue()
                                 .withParent(
-                                        XmlPatterns.xmlAttribute().withName(
-                                                StandardPatterns.string().startsWith("th:")
-                                        )
+                                        XmlPatterns.xmlAttribute().withName(StandardPatterns.or(
+                                                StandardPatterns.string().startsWith("th:"),
+                                                StandardPatterns.string().startsWith("data-th-")))
                                 )
                         ),
                 new CompletionProvider<CompletionParameters>() {
@@ -66,6 +67,7 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
                         if (!(grandparent instanceof XmlAttribute xmlAttribute)) return;
 
                         String attributeName = xmlAttribute.getName();
+                        if (attributeName.startsWith("data-th-")) attributeName = "th:" + attributeName.substring("data-th-".length());
                         Project project = parameters.getEditor().getProject();
 
                         if (project == null) return;
@@ -135,25 +137,21 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
         // Create a new CompletionResultSet with the current segment as the prefix matcher
         CompletionResultSet exprResult = result.withPrefixMatcher(currentCompletionSegment);
 
-        // Get the th:object context
+        // The selection object: the nearest th:object (this tag or an ancestor), else the form object of the
+        // enclosing form's th:action handler, else (legacy) a th:each on this tag.
         PsiElement xmlTag = parent.getParent().getParent();
-        String selectionExpression = getThObjectExpression(xmlTag);
-
-        if (selectionExpression == null) {
-            // Check for th:each context if no th:object
-            selectionExpression = getThEachExpression(xmlTag);
+        PsiClass selectionClass = null;
+        if (xmlTag instanceof XmlTag tag) {
+            selectionClass = FormBindingUtil.selectionClass(tag, project);
+            if (selectionClass == null) {
+                String eachExpression = getThEachExpression(tag);
+                if (eachExpression != null) selectionClass = FormBindingUtil.resolveExpressionClass(eachExpression, project);
+            }
         }
 
-        if (selectionExpression != null) {
-            // Find the PsiClass for the selection expression
-            PsiClass selectionClass = findClassForExpression(selectionExpression, project);
-
-            if (selectionClass != null) {
-                Set<String> propertyChains = propertyChains(selectionClass, "", PROPERTY_CHAIN_DEPTH);
-
-                // Use the new filtered completion method
-                addFilteredCompletions(exprResult, propertyChains, typedPrefix, new AsteriskInsertHandler());
-            }
+        if (selectionClass != null) {
+            Set<String> propertyChains = propertyChains(selectionClass, "", PROPERTY_CHAIN_DEPTH);
+            addFilteredCompletions(exprResult, propertyChains, typedPrefix, new AsteriskInsertHandler());
         }
     }
 
@@ -203,7 +201,7 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
      * Returns the property chains of {@code psiClass} (e.g. {@code address.city}) prefixed with {@code prefix}.
      * Results are cached per class and depth and recomputed after Java code changes.
      */
-    static Set<String> propertyChains(PsiClass psiClass, String prefix, int depth) {
+    public static Set<String> propertyChains(PsiClass psiClass, String prefix, int depth) {
         if (psiClass == null || depth <= 0) return Set.of();
         Map<Integer, Set<String>> byDepth = CachedValuesManager.getCachedValue(psiClass, PROPERTY_CHAINS_KEY, () ->
                 CachedValueProvider.Result.create(
@@ -238,35 +236,6 @@ public class ThymeleafExpressionCompletionContributor extends CompletionContribu
                 collectPropertyChains(PsiUtil.resolveClassInClassTypeOnly(field.getType()), path, result, depth - 1);
             }
         }
-    }
-
-    private PsiClass findClassForExpression(String expression, Project project) {
-        // Handle ${expression} patterns
-        if (expression.startsWith("${") && expression.endsWith("}")) {
-            String modelAttributeName = expression.substring(2, expression.length() - 1);
-            for (ModelAttributeInfo attr : SpringModelAttributeUtil.getModelAttributes(project)) {
-                if (attr.name.equals(modelAttributeName)) {
-                    return attr.psiClass;
-                }
-            }
-        }
-        // Handle direct model attribute names
-        else {
-            for (ModelAttributeInfo attr : SpringModelAttributeUtil.getModelAttributes(project)) {
-                if (attr.name.equals(expression)) {
-                    return attr.psiClass;
-                }
-            }
-        }
-        return null;
-    }
-
-    private String getThObjectExpression(PsiElement xmlTag) {
-        if (xmlTag instanceof XmlTag) {
-            XmlAttribute thObject = ((XmlTag) xmlTag).getAttribute("th:object");
-            return thObject != null ? thObject.getValue() : null;
-        }
-        return null;
     }
 
     private String getThEachExpression(PsiElement xmlTag) {

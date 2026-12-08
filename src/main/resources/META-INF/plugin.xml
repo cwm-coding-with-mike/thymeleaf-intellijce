@@ -98,6 +98,8 @@
         <inspectionSuppressor implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.thymeleaf.tags.ThymeleafBlockInspectionSuppressor"/>
         <completion.contributor language="HTML" order="first"
                                 implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.fragment.FragmentCompletionContributor"/>
+        <completion.contributor language="HTML"
+                                implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.FormFieldNameCompletionContributor"/>
         <localInspection language="HTML" shortName="ThymeleafDuplicateFragment"
                          displayName="Duplicate Thymeleaf fragment name" groupName="Thymeleaf"
                          enabledByDefault="true" level="WARNING"

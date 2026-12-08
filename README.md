@@ -30,7 +30,22 @@ public String orders(Model model) {
 Inside `${...}` you get the attribute names and their nested properties, e.g. `${user.address.city}`. Attributes without an explicit name follow Spring's naming convention (`User` → `user`, `List<Order>` → `orderList`).
 
 ### Selection completion: `*{...}`
-Inside an element with `th:object="${user}"`, `*{...}` completes the properties of `user`.
+`*{...}` completes the properties of the nearest `th:object`, whether it's on the same tag or on a parent such as the `<form>`. Property chains work too, e.g. `th:object="${student.address}"`.
+
+If there's no `th:object`, the plugin uses the controller method that handles the form's `th:action` (matching the form's `method`) and completes the properties of its form object parameter:
+
+```java
+@PostMapping("/finance/fee-schedules")
+public String create(FeeScheduleForm feeScheduleForm, BindingResult binding) { ... }
+```
+```html
+<form method="post" th:action="@{/finance/fee-schedules}">
+    <input th:field="*{name}">   <!-- FeeScheduleForm properties -->
+</form>
+```
+
+### Form field names: `name="..."`
+On `input`, `select`, `textarea` and `button` inside a form, `name="..."` completes the handler's `@RequestParam` names (honouring `name = "..."` overrides) and the form object's properties, including nested ones like `address.city`.
 
 ### Controller URL completion: `th:href` and `th:action`
 Mappings from `@Controller` and `@RestController` classes are offered as `@{...}` links, labelled with the HTTP method and handler:
