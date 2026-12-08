@@ -98,6 +98,16 @@ Names the plugin recognises inside `${...}` and `*{...}` are colored. These are 
 
 Anything the plugin doesn't recognise stays plain, which makes typos easy to spot. Change the colors in **Settings → Editor → Color Scheme → Thymeleaf**.
 
+![Thymeleaf color settings with the default dark colors](docs/images/color-scheme-defaults.png)
+
+The settings page has a live preview. Pick an entry and change its color, bold, italic or effects; here properties are set to italic:
+
+![Customising the property color](docs/images/color-scheme-customize.png)
+
+You'll find **Thymeleaf** in the list of languages under Color Scheme:
+
+![Thymeleaf in the Color Scheme list](docs/images/color-scheme-list.png)
+
 ## Performance
 Controller and model scans are cached and refreshed automatically when Java code changes, so typing in templates stays fast on large projects. Scans pause while IntelliJ is indexing.
 
