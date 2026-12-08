@@ -1,0 +1,11 @@
+<html>
+<body>
+Reports a <code>th:fragment</code> name that is declared more than once in the same template.
+<p>Thymeleaf uses the first matching fragment, so later declarations with the same name are never reached
+by <code>th:insert</code> or <code>th:replace</code>.</p>
+<!-- tooltip end -->
+<p>Example:</p>
+<pre><code>&lt;header th:fragment="header"&gt;...&lt;/header&gt;
+&lt;div th:fragment="header"&gt;...&lt;/div&gt;  &lt;!-- duplicate --&gt;</code></pre>
+</body>
+</html>

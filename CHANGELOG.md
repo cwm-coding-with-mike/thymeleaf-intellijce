@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 1.3.0
+
+### New Features
+- Fragment completion for `th:insert`, `th:replace` and `th:include` (and `data-th-*`), plus template names for `layout:decorate`, `layout:insert` and `layout:replace`. Suggests `template` and `template :: fragment` with the source file, fragment names after `::`, same-file fragments for `~{:: name}` / `~{this :: name}`, absolute `/template` paths, and the older syntax without `~{}`. (#1)
+- Templates are found under `templates/` and `WEB-INF/templates/`, or under `spring.thymeleaf.prefix` from `application.properties` / `application.yml`. Results refresh when templates are added, removed or edited. (#1)
+- New inspection: duplicate `th:fragment` names in the same template. (#1)
+
+### Changes
+- Removed the fixed `~{fragments/header}` / `~{fragments/footer}` placeholder suggestions, now replaced by real names. (#1)
+- Updated the bundled jsoup from 1.16.1 to 1.24.1.
+
 ## [1.2.3] - 2026-12-08
 
 ### Bug Fixes
