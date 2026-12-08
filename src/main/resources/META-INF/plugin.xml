@@ -20,6 +20,7 @@
       <li><code>${...}</code>: model attributes from your controllers (<code>@ModelAttribute</code>, <code>model.addAttribute(...)</code>) and their nested properties, e.g. <code>${user.address.city}</code></li>
       <li><code>*{...}</code>: properties of the <code>th:object</code> in scope</li>
       <li><code>th:href</code> / <code>th:action</code>: <code>@{...}</code> URLs from <code>@Controller</code> and <code>@RestController</code> mappings, labelled with HTTP method and handler</li>
+      <li><code>th:insert</code> / <code>th:replace</code> / <code>th:include</code>: template and fragment names from your project, e.g. <code>~{fragments/header :: siteHeader}</code>, plus template names for <code>layout:decorate</code></li>
       <li>Expression templates suited to each attribute: <code>${}</code>, <code>*{}</code>, <code>#{...}</code>, <code>@{...}</code> and <code>~{...}</code></li>
     </ul>
 
@@ -86,6 +87,12 @@
         <notificationGroup id="UriIgnoreResource" displayType="BALLOON" isLogByDefault="true"/>
 
         <inspectionSuppressor implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.thymeleaf.tags.ThymeleafBlockInspectionSuppressor"/>
+        <completion.contributor language="HTML" order="first"
+                                implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.fragment.FragmentCompletionContributor"/>
+        <localInspection language="HTML" shortName="ThymeleafDuplicateFragment"
+                         displayName="Duplicate Thymeleaf fragment name" groupName="Thymeleaf"
+                         enabledByDefault="true" level="WARNING"
+                         implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.fragment.ThymeleafDuplicateFragmentInspection"/>
 
     </extensions>
 

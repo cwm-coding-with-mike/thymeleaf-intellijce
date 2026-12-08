@@ -47,15 +47,12 @@ public class ThymeleafExpressionSuggester {
             Map.entry("th:field", List.of(
                     new ExpressionSuggestion("*{field}", "Selection Expression")
             )),
-            Map.entry("th:insert", List.of(
-                    new ExpressionSuggestion("~{fragments/header}", "Fragment Expression")
-            )),
-            Map.entry("th:replace", List.of(
-                    new ExpressionSuggestion("~{fragments/footer}", "Fragment Expression")
-            )),
-            Map.entry("th:include", List.of(
-                    new ExpressionSuggestion("~{fragments/footer}", "Fragment Expression")
-            )),
+            // Real template and fragment names come from FragmentCompletionContributor
+            Map.entry("th:insert", List.of()),
+            // Real template and fragment names come from FragmentCompletionContributor
+            Map.entry("th:replace", List.of()),
+            // Real template and fragment names come from FragmentCompletionContributor
+            Map.entry("th:include", List.of()),
             Map.entry("th:remove", List.of(
                     new ExpressionSuggestion("${}", "Fragment Expression")
             )),
@@ -175,7 +172,7 @@ public class ThymeleafExpressionSuggester {
             Map.entry("th:xmllang", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
             Map.entry("th:xmlspace", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
             Map.entry("th:with", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
-            Map.entry("th:fragment", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
+            Map.entry("th:fragment", List.of()), // declares a name; nothing to suggest
             Map.entry("th:case", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
             Map.entry("th:switch", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),
             Map.entry("th:object", List.of(new ExpressionSuggestion("${}", "Variable Expression"))),

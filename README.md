@@ -45,6 +45,18 @@ public class UserController {
 }
 ```
 
+### Fragment completion: `th:insert`, `th:replace`, `th:include`
+Template names and fragment names are suggested from the templates in your project:
+
+```html
+<div th:insert="~{fragments/header :: siteHeader}"></div>   <!-- template, then fragment after :: -->
+<div th:replace="fragments/footer :: footer"></div>         <!-- older syntax works too -->
+<div th:insert="~{:: sidebar}"></div>                       <!-- fragments in the same file -->
+<html layout:decorate="~{layouts/main}">                    <!-- template names for the Layout dialect -->
+```
+
+Templates are found under `src/main/resources/templates/` (and `WEB-INF/templates/`). If you set `spring.thymeleaf.prefix` in `application.properties` or `application.yml`, that folder is used too. A warning flags a fragment name declared twice in the same template.
+
 ### Expression templates
 Each attribute suggests the expression types that suit it: `${}`, `*{}`, `#{message.key}`, `@{/path}` and `~{fragment}`.
 
