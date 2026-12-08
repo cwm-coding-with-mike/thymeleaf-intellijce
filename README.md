@@ -45,7 +45,7 @@ public class UserController {
 }
 ```
 
-**Cmd/Ctrl + Click** a URL in `th:href`, `th:action` or `th:formaction` to jump to the controller method that handles it, e.g. `@{/users/{id}(id=${user.id})}` opens `UserController.view()`. Links prefer `GET` handlers; forms use their `method`. (In IntelliJ Ultimate, its built-in Spring support provides this instead.)
+**Cmd/Ctrl + Click** a URL in `th:href`, `th:action` or `th:formaction` to jump to the controller method that handles it, e.g. `@{/users/{id}(id=${user.id})}` opens `UserController.view()`. Links prefer `GET` handlers; forms use their `method`.
 
 ### Fragment completion: `th:insert`, `th:replace`, `th:include`
 Template names and fragment names are suggested from the templates in your project:

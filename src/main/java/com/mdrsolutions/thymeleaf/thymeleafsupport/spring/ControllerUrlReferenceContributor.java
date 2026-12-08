@@ -1,8 +1,5 @@
 package com.mdrsolutions.thymeleaf.thymeleafsupport.spring;
 
-import com.intellij.ide.plugins.IdeaPluginDescriptor;
-import com.intellij.ide.plugins.PluginManagerCore;
-import com.intellij.openapi.extensions.PluginId;
 import com.intellij.openapi.util.TextRange;
 import com.intellij.patterns.XmlPatterns;
 import com.intellij.psi.*;
@@ -19,8 +16,7 @@ import java.util.List;
 /**
  * Ctrl/Cmd + Click on a link expression such as {@code th:href="@{/users/{id}(id=${user.id})}"} navigates to the
  * Spring controller method that handles it. Unknown URLs are left alone (no errors), so links to static
- * resources or other applications are never flagged. Disabled when IntelliJ Ultimate's Spring MVC plugin is
- * active, since it provides the same navigation.
+ * resources or other applications are never flagged.
  */
 public class ControllerUrlReferenceContributor extends PsiReferenceContributor {
 
@@ -28,20 +24,6 @@ public class ControllerUrlReferenceContributor extends PsiReferenceContributor {
             "th:href", "th:action", "th:formaction",
             "data-th-href", "data-th-action", "data-th-formaction"
     };
-
-    /** IntelliJ Ultimate's Spring MVC plugin already links template URLs to controllers. */
-    private static final PluginId SPRING_MVC = PluginId.getId("com.intellij.spring.mvc");
-
-    /** Tests run in an IDE that ships Spring MVC; they set this to exercise this plugin's references. */
-    static volatile boolean ignoreNativeSupportForTests = false;
-
-    static boolean nativeSpringMvcSupport() {
-        if (ignoreNativeSupportForTests) return false;
-        // Loaded and running, not merely present in the IDE distribution.
-        IdeaPluginDescriptor descriptor = PluginManagerCore.getPlugin(SPRING_MVC);
-        return descriptor != null && descriptor.isEnabled() && descriptor.getPluginClassLoader() != null
-                && !PluginManagerCore.isDisabled(SPRING_MVC);
-    }
 
     @Override
     public void registerReferenceProviders(@NotNull PsiReferenceRegistrar registrar) {
@@ -52,8 +34,6 @@ public class ControllerUrlReferenceContributor extends PsiReferenceContributor {
                     public PsiReference @NotNull [] getReferencesByElement(@NotNull PsiElement element,
                                                                            @NotNull ProcessingContext context) {
                         if (!(element instanceof XmlAttributeValue value)) return PsiReference.EMPTY_ARRAY;
-                        // Avoid duplicate targets in IntelliJ Ultimate, which navigates these URLs itself.
-                        if (nativeSpringMvcSupport()) return PsiReference.EMPTY_ARRAY;
                         int offset = value.getValueTextRange().getStartOffset() - value.getTextRange().getStartOffset();
                         String httpMethod = preferredHttpMethod(value);
                         List<PsiReference> result = new ArrayList<>();

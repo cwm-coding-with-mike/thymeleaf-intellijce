@@ -20,7 +20,6 @@ public class ControllerUrlNavigationTest extends ThymeleafTestCase {
     @Override
     protected void setUp() throws Exception {
         super.setUp();
-        ControllerUrlReferenceContributor.ignoreNativeSupportForTests = true;
         myFixture.addClass("""
                 package app;
                 import org.springframework.stereotype.Controller;
@@ -48,15 +47,6 @@ public class ControllerUrlNavigationTest extends ThymeleafTestCase {
                 """);
     }
 
-    @Override
-    protected void tearDown() throws Exception {
-        try {
-            ControllerUrlReferenceContributor.ignoreNativeSupportForTests = false;
-        } finally {
-            super.tearDown();
-        }
-    }
-
     /** Handler method names the reference at the caret resolves to, or empty if there is no reference. */
     private List<String> targets(String body) {
         myFixture.configureByText("page.html", String.format(HTML, body));
@@ -70,8 +60,8 @@ public class ControllerUrlNavigationTest extends ThymeleafTestCase {
     }
 
     /**
-     * The plugin's reference at the caret. IntelliJ Ultimate adds its own URL references to the same
-     * attribute, so look for ours specifically.
+     * The plugin's reference at the caret. The test IDE also loads JetBrains' Spring MVC plugin, which adds
+     * its own URL references to the same attribute, so look for ours specifically.
      */
     private PsiPolyVariantReference ours() {
         int caret = myFixture.getCaretOffset();
@@ -151,13 +141,6 @@ public class ControllerUrlNavigationTest extends ThymeleafTestCase {
         assertEquals(1, ControllerUrlUtil.matchPenalty("/users/export", "/users/{userId}"));
         assertFalse(ControllerUrlUtil.pathMatches("/users/{id}", "/users"));
         assertFalse(ControllerUrlUtil.pathMatches("/users/{id}/edit", "/users/7/view"));
-    }
-
-    public void testDisabledWhenNativeSpringMvcIsActive() {
-        ControllerUrlReferenceContributor.ignoreNativeSupportForTests = false;
-        // the test IDE ships IntelliJ Ultimate's Spring MVC plugin, which links these URLs itself
-        assertTrue(ControllerUrlReferenceContributor.nativeSpringMvcSupport());
-        assertTrue(targets("<a th:href=\"@{/us<caret>ers}\">x</a>").isEmpty());
     }
 
     public void testUrlPathRanges() {

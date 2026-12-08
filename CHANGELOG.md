@@ -10,7 +10,7 @@ All notable changes to this project will be documented in this file.
 - New inspection: duplicate `th:fragment` names in the same template. (#1)
 - Ctrl/Cmd + Click (Go to Declaration) on fragment expressions: the template name opens the template file, the fragment name jumps to its `th:fragment` declaration. Works with `~{...}`, the older syntax, same-file `:: name` / `this :: name`, fragment parameters such as `name(${x})`, and markup selectors (`#id`, tag names). (#7)
 - New inspection: unresolved template or fragment in a fragment expression (warning). Template names built at runtime are not checked, and templates in custom locations are matched by path to avoid false warnings. (#7)
-- Ctrl/Cmd + Click on a `th:href`, `th:action` or `th:formaction` URL (e.g. `@{/users/{id}(id=${user.id})}`) opens the Spring controller method that handles it. Path variables, Thymeleaf placeholders, `__${...}__` segments, link parameters, query strings and anchors are handled; like Spring, the most specific mapping wins, and links prefer GET while forms use their `method`. Unknown URLs are left alone. Disabled automatically when IntelliJ Ultimate's Spring MVC plugin is active, which provides the same navigation. (#8)
+- Ctrl/Cmd + Click on a `th:href`, `th:action` or `th:formaction` URL (e.g. `@{/users/{id}(id=${user.id})}`) opens the Spring controller method that handles it. Path variables, Thymeleaf placeholders, `__${...}__` segments, link parameters, query strings and anchors are handled; like Spring, the most specific mapping wins, and links prefer GET while forms use their `method`. Unknown URLs are left alone. (#8)
 
 ### Changes
 - Removed the fixed `~{fragments/header}` / `~{fragments/footer}` placeholder suggestions, now replaced by real names. (#1)
