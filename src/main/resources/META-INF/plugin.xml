@@ -1,11 +1,11 @@
 <idea-plugin>
     <id>com.mdrsolutions.thymeleaf.thymeleaf-support</id>
     <name>Thymeleaf Support</name>
-    <version>1.2.3</version>
+    <version>1.3.0</version>
     <vendor email="michael.d.rodgers.jr@gmail.com" url="https://www.linkedin.com/in/michael-d-rodgers-jr/">Michael D. Rodgers, Jr</vendor>
 
     <description><![CDATA[
-    <p><strong>Thymeleaf Support</strong> adds Thymeleaf template assistance to IntelliJ IDEA: attribute completion for the Thymeleaf, Spring Security and Layout dialects, plus Spring-aware completion of model attributes and controller URLs.</p>
+    <p><strong>Thymeleaf Support</strong> brings Thymeleaf template assistance to IntelliJ IDEA without a paid license: attribute completion for the Thymeleaf, Spring Security and Layout dialects, plus Spring-aware completion of model attributes and controller URLs.</p>
 
     <p><strong>Attribute completion</strong></p>
     <ul>
@@ -29,6 +29,15 @@
     <p>Requires IntelliJ IDEA 2024.2 or newer. Spring completion works with Java controllers.</p>
     ]]></description>
     <change-notes><![CDATA[
+    <h2>1.3.0 - Fragments and Navigation</h2>
+    <ul>
+      <li>Completion of template and fragment names in <code>th:insert</code>, <code>th:replace</code>, <code>th:include</code> and <code>layout:decorate</code>, e.g. <code>~{fragments/header :: siteHeader}</code>. Templates are found under <code>templates/</code> or <code>spring.thymeleaf.prefix</code>.</li>
+      <li>Cmd/Ctrl + Click a template name to open it, or a fragment name to jump to its <code>th:fragment</code>.</li>
+      <li>Cmd/Ctrl + Click a <code>th:href</code> / <code>th:action</code> URL to open the Spring controller method that handles it.</li>
+      <li>New warnings for missing templates or fragments and for duplicate fragment names.</li>
+      <li>Updated the bundled jsoup library.</li>
+    </ul>
+
     <h2>1.2.3</h2>
     <ul>
       <li>Fixed blank names for <code>@ModelAttribute</code> without an explicit name; names now follow Spring's convention (<code>User</code> becomes <code>user</code>).</li>

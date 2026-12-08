@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - 1.3.0
+## [1.3.0] - 2026-12-08
 
 ### New Features
 - Fragment completion for `th:insert`, `th:replace` and `th:include` (and `data-th-*`), plus template names for `layout:decorate`, `layout:insert` and `layout:replace`. Suggests `template` and `template :: fragment` with the source file, fragment names after `::`, same-file fragments for `~{:: name}` / `~{this :: name}`, absolute `/template` paths, and the older syntax without `~{}`. (#1)
