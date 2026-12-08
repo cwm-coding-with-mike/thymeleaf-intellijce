@@ -102,6 +102,8 @@
                                 implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.FormFieldNameCompletionContributor"/>
         <psi.referenceContributor language="XML"
                                   implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionReferenceContributor"/>
+        <psi.referenceContributor language="XML"
+                                  implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.StaticResourceReferenceContributor"/>
         <annotator language="HTML"
                    implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.highlighting.ThymeleafExpressionAnnotator"/>
         <colorSettingsPage implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.highlighting.ThymeleafColorSettingsPage"/>

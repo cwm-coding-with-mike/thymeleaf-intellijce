@@ -227,7 +227,7 @@ public final class FragmentIndex {
     }
 
     /** {@code classpath:/views/} gives {@code views/}; file-system prefixes are not supported. */
-    static @Nullable String normalizePrefix(String raw) {
+    public static @Nullable String normalizePrefix(String raw) {
         String prefix = raw.trim();
         if (prefix.startsWith("classpath*:")) prefix = prefix.substring("classpath*:".length());
         else if (prefix.startsWith("classpath:")) prefix = prefix.substring("classpath:".length());
