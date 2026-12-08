@@ -87,6 +87,14 @@ Each attribute suggests the expression types that suit it: `${}`, `*{}`, `#{mess
 ### Namespace actions
 Right-click an HTML file and choose **Add Thymeleaf Namespace**, **Add Thymeleaf Layout Namespace** or **Add Thymeleaf Spring Security Namespace**.
 
+### Highlighting known names
+Names the plugin recognises inside `${...}` and `*{...}` are colored. These are exactly the names Cmd/Ctrl + Click works on:
+- **model attributes** (bold, Java field color),
+- **`th:each` / `th:with` variables**, where they're declared and used (light blue),
+- **properties and methods** on a known type (Java field color).
+
+Anything the plugin doesn't recognise stays plain, which makes typos easy to spot. Change the colors in **Settings → Editor → Color Scheme → Thymeleaf**.
+
 ## Performance
 Controller and model scans are cached and refreshed automatically when Java code changes, so typing in templates stays fast on large projects. Scans pause while IntelliJ is indexing.
 
