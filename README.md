@@ -29,6 +29,8 @@ public String orders(Model model) {
 
 Inside `${...}` you get the attribute names and their nested properties, e.g. `${user.address.city}`. Attributes without an explicit name follow Spring's naming convention (`User` → `user`, `List<Order>` → `orderList`).
 
+**Cmd/Ctrl + Click** a model attribute, e.g. `${enrollmentQueue}`, to jump to the controller line that adds it (`model.addAttribute(...)`, `addObject`, or a `@ModelAttribute` method or parameter). If several controllers add the same name, only those that render the current template are offered, including attributes added in helper methods such as `populateClearanceModel(model)`. If none of them renders it, all are listed. Loop and `th:with` variables with the same name are left alone.
+
 ### Selection completion: `*{...}`
 `*{...}` completes the properties of the nearest `th:object`, whether it's on the same tag or on a parent such as the `<form>`. Property chains work too, e.g. `th:object="${student.address}"`.
 
