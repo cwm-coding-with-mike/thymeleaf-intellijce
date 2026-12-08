@@ -46,4 +46,25 @@ public class FragmentExpressionTest extends TestCase {
         assertEquals("WEB-INF/templates/", FragmentIndex.normalizePrefix("/WEB-INF/templates/"));
         assertNull(FragmentIndex.normalizePrefix("file:/opt/templates/"));
     }
+
+    public void testParseReferences() {
+        var refs = FragmentExpression.parseReferences("~{fragments/header :: siteHeader(${user.name})} or ~{:: local}");
+        assertEquals(2, refs.size());
+        assertEquals("fragments/header", refs.get(0).template());
+        assertEquals("siteHeader", refs.get(0).fragment());
+        assertNull(refs.get(1).templateRange());
+        assertEquals("local", refs.get(1).fragment());
+    }
+
+    public void testParseSkipsDynamicTemplates() {
+        assertTrue(FragmentExpression.parseReferences("~{${page} :: content}").isEmpty());
+        assertTrue(FragmentExpression.parseReferences("${cond} ? 'a' : 'b'").isEmpty());
+    }
+
+    public void testParseOlderSyntaxAndRanges() {
+        String value = "fragments/footer :: footer";
+        var ref = FragmentExpression.parseReferences(value).get(0);
+        assertEquals("fragments/footer", ref.templateRange().substring(value));
+        assertEquals("footer", ref.fragmentRange().substring(value));
+    }
 }

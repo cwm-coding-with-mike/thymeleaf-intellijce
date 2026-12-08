@@ -55,7 +55,7 @@ Template names and fragment names are suggested from the templates in your proje
 <html layout:decorate="~{layouts/main}">                    <!-- template names for the Layout dialect -->
 ```
 
-Templates are found under `src/main/resources/templates/` (and `WEB-INF/templates/`). If you set `spring.thymeleaf.prefix` in `application.properties` or `application.yml`, that folder is used too. A warning flags a fragment name declared twice in the same template.
+Templates are found under `src/main/resources/templates/` (and `WEB-INF/templates/`). If you set `spring.thymeleaf.prefix` in `application.properties` or `application.yml`, that folder is used too. **Cmd/Ctrl + Click** a template name to open the template, or a fragment name to jump to its `th:fragment` declaration. Warnings flag a template or fragment that can't be found, and a fragment name declared twice in the same template.
 
 ### Expression templates
 Each attribute suggests the expression types that suit it: `${}`, `*{}`, `#{message.key}`, `@{/path}` and `~{fragment}`.

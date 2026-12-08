@@ -1,0 +1,10 @@
+<html>
+<body>
+Reports fragment expressions in <code>th:insert</code>, <code>th:replace</code>, <code>th:include</code> and
+<code>layout:*</code> attributes whose template or fragment can't be found in the project.
+<!-- tooltip end -->
+<p>Template names built at runtime (for example <code>~{${page} :: content}</code>) are not checked.</p>
+<p>Example:</p>
+<pre><code>&lt;div th:replace="~{fragments/header :: siteHeadr}"&gt;&lt;/div&gt;  &lt;!-- typo: no such fragment --&gt;</code></pre>
+</body>
+</html>

@@ -8,6 +8,8 @@ All notable changes to this project will be documented in this file.
 - Fragment completion for `th:insert`, `th:replace` and `th:include` (and `data-th-*`), plus template names for `layout:decorate`, `layout:insert` and `layout:replace`. Suggests `template` and `template :: fragment` with the source file, fragment names after `::`, same-file fragments for `~{:: name}` / `~{this :: name}`, absolute `/template` paths, and the older syntax without `~{}`. (#1)
 - Templates are found under `templates/` and `WEB-INF/templates/`, or under `spring.thymeleaf.prefix` from `application.properties` / `application.yml`. Results refresh when templates are added, removed or edited. (#1)
 - New inspection: duplicate `th:fragment` names in the same template. (#1)
+- Ctrl/Cmd + Click (Go to Declaration) on fragment expressions: the template name opens the template file, the fragment name jumps to its `th:fragment` declaration. Works with `~{...}`, the older syntax, same-file `:: name` / `this :: name`, fragment parameters such as `name(${x})`, and markup selectors (`#id`, tag names). (#7)
+- New inspection: unresolved template or fragment in a fragment expression (warning). Template names built at runtime are not checked, and templates in custom locations are matched by path to avoid false warnings. (#7)
 
 ### Changes
 - Removed the fixed `~{fragments/header}` / `~{fragments/footer}` placeholder suggestions, now replaced by real names. (#1)

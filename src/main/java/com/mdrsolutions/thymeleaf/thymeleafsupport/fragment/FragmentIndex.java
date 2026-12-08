@@ -10,6 +10,7 @@ import com.intellij.openapi.util.text.StringUtil;
 import com.intellij.openapi.vfs.VfsUtilCore;
 import com.intellij.openapi.vfs.VirtualFile;
 import com.intellij.openapi.vfs.VirtualFileManager;
+import com.intellij.psi.PsiElement;
 import com.intellij.psi.PsiFile;
 import com.intellij.psi.PsiManager;
 import com.intellij.psi.search.FilenameIndex;
@@ -84,11 +85,50 @@ public final class FragmentIndex {
         return null;
     }
 
-    /** Finds a template by name; accepts a leading "/" and an explicit ".html" suffix. */
+    /**
+     * Finds a template by name; accepts a leading "/" and an explicit ".html" suffix.
+     * Falls back to any project HTML file whose path ends with the name, so templates in a custom location
+     * (e.g. a prefix set in Java config) still resolve.
+     */
     public static @Nullable VirtualFile findTemplate(@NotNull Project project, @NotNull String name) {
         String normalized = StringUtil.trimStart(name.trim(), "/");
         normalized = StringUtil.trimEnd(normalized, SUFFIX);
-        return templates(project).get(normalized);
+        if (normalized.isEmpty()) return null;
+        VirtualFile known = templates(project).get(normalized);
+        if (known != null || DumbService.isDumb(project)) return known;
+
+        String fileName = normalized.substring(normalized.lastIndexOf('/') + 1) + SUFFIX;
+        String pathSuffix = "/" + normalized + SUFFIX;
+        for (VirtualFile file : FilenameIndex.getVirtualFilesByName(fileName, GlobalSearchScope.projectScope(project))) {
+            if (file.getPath().endsWith(pathSuffix)) return file;
+        }
+        return null;
+    }
+
+    /**
+     * The element a fragment selector refers to in a template: the {@code th:fragment} declaration with that
+     * name, else (markup selectors) the element with that {@code id} for {@code #id}, else the first element
+     * with that tag name.
+     */
+    public static @Nullable PsiElement findFragmentTarget(@NotNull XmlFile file, @NotNull String selector) {
+        for (Fragment fragment : fragments(file)) {
+            if (fragment.name().equals(selector)) {
+                for (String attributeName : FRAGMENT_ATTRIBUTES) {
+                    XmlAttribute attribute = fragment.tag().getAttribute(attributeName);
+                    if (attribute != null && attribute.getValueElement() != null) return attribute.getValueElement();
+                }
+                return fragment.tag();
+            }
+        }
+        boolean byId = selector.startsWith("#");
+        String key = byId ? selector.substring(1) : selector;
+        if (key.isEmpty()) return null;
+        for (XmlTag tag : PsiTreeUtil.findChildrenOfType(file, XmlTag.class)) {
+            if (byId ? key.equals(tag.getAttributeValue("id")) : key.equalsIgnoreCase(tag.getLocalName())) {
+                return tag;
+            }
+        }
+        return null;
     }
 
     /** Fragments declared in a template file, in document order. Cached until that file changes. */
