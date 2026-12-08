@@ -1,7 +1,7 @@
 <idea-plugin>
     <id>com.mdrsolutions.thymeleaf.thymeleaf-support</id>
     <name>Thymeleaf Support</name>
-    <version>1.3.0</version>
+    <version>1.4.0</version>
     <vendor email="michael.d.rodgers.jr@gmail.com" url="https://www.linkedin.com/in/michael-d-rodgers-jr/">Michael D. Rodgers, Jr</vendor>
 
     <description><![CDATA[
@@ -18,10 +18,18 @@
     <p><strong>Spring-aware completion</strong></p>
     <ul>
       <li><code>${...}</code>: model attributes from your controllers (<code>@ModelAttribute</code>, <code>model.addAttribute(...)</code>) and their nested properties, e.g. <code>${user.address.city}</code></li>
-      <li><code>*{...}</code>: properties of the <code>th:object</code> in scope</li>
+      <li><code>*{...}</code>: properties of the <code>th:object</code> in scope (on the tag or a parent such as <code>&lt;form&gt;</code>), or of the form object of the form's <code>th:action</code> handler</li>
+      <li><code>name="..."</code> on form fields: the handler's <code>@RequestParam</code> names and form object properties</li>
       <li><code>th:href</code> / <code>th:action</code>: <code>@{...}</code> URLs from <code>@Controller</code> and <code>@RestController</code> mappings, labelled with HTTP method and handler; Cmd/Ctrl + Click a URL to open its controller method</li>
       <li><code>th:insert</code> / <code>th:replace</code> / <code>th:include</code>: template and fragment names from your project, e.g. <code>~{fragments/header :: siteHeader}</code>, plus template names for <code>layout:decorate</code>; Cmd/Ctrl + Click opens the template or fragment, and missing ones are flagged</li>
       <li>Expression templates suited to each attribute: <code>${}</code>, <code>*{}</code>, <code>#{...}</code>, <code>@{...}</code> and <code>~{...}</code></li>
+    </ul>
+
+    <p><strong>Navigation and highlighting</strong></p>
+    <ul>
+      <li>Cmd/Ctrl + Click a model attribute to open the controller code that adds it; a <code>th:each</code> / <code>th:with</code> variable to open its declaration; a property or method to open the Java field, getter or method</li>
+      <li>Cmd/Ctrl + Click static files in <code>th:href</code> / <code>th:src</code>, e.g. <code>@{/css/app.css}</code></li>
+      <li>Names the plugin recognises are colored, so unknown names and typos stand out (Settings | Editor | Color Scheme | Thymeleaf)</li>
     </ul>
 
     <p><strong>Actions</strong>: right-click an HTML file to add the Thymeleaf, Layout or Spring Security namespace.</p>
@@ -29,6 +37,15 @@
     <p>Requires IntelliJ IDEA 2024.2 or newer. Spring completion works with Java controllers.</p>
     ]]></description>
     <change-notes><![CDATA[
+    <h2>1.4.0 - Expressions, Forms and Colors</h2>
+    <ul>
+      <li>Cmd/Ctrl + Click a model attribute in <code>${...}</code> to jump to the controller line that adds it. With several controllers, the ones that render the current template are offered, listed as <code>Controller.method()</code> with file and line.</li>
+      <li>Cmd/Ctrl + Click <code>th:each</code> / <code>th:with</code> variables to reach their declaration, and properties or methods (<code>${request.campusCode}</code>, <code>*{name}</code>, <code>${items.size()}</code>) to reach the field, getter, record component or method, following generics through lists, arrays and maps.</li>
+      <li>Names the plugin recognises are colored: model attributes, local variables, properties. Unknown names stay plain, so typos stand out. Customise in Settings | Editor | Color Scheme | Thymeleaf.</li>
+      <li>Form completion: <code>*{...}</code> finds the <code>th:object</code> on a parent tag such as <code>&lt;form&gt;</code>, falls back to the form object of the <code>th:action</code> handler, and <code>name="..."</code> suggests <code>@RequestParam</code> names and form properties.</li>
+      <li>Cmd/Ctrl + Click static resources such as <code>@{/css/app.css}</code> to open the file, with folder and file completion.</li>
+    </ul>
+
     <h2>1.3.0 - Fragments and Navigation</h2>
     <ul>
       <li>Completion of template and fragment names in <code>th:insert</code>, <code>th:replace</code>, <code>th:include</code> and <code>layout:decorate</code>, e.g. <code>~{fragments/header :: siteHeader}</code>. Templates are found under <code>templates/</code> or <code>spring.thymeleaf.prefix</code>.</li>

@@ -2,7 +2,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased] - 1.4.0
+## [1.4.0] - 2026-12-09
 
 ### New Features
 - `*{...}` completion falls back to the form object of the controller method that handles the enclosing form's `th:action` (matching the form's method) when there is no `th:object`. (#26)
@@ -12,6 +12,9 @@ All notable changes to this project will be documented in this file.
 - Cmd/Ctrl + Click on static resource URLs in `th:href` / `th:src` (`@{/css/app.css}`, `@{/js/app.js}`, images) opens the file, segment by segment, with folder/file completion. Uses Spring Boot's static folders, `spring.web.resources.static-locations`, `spring.mvc.static-path-pattern` and `src/main/webapp`. Controller URLs still go to the controller. (#27)
 - Names the plugin recognises inside `${...}` / `*{...}` are colored: model attributes, `th:each` / `th:with` variables (declarations and uses), and resolvable properties and methods. Unknown names stay plain. Colors are editable in Settings → Editor → Color Scheme → Thymeleaf, with defaults for light and dark themes. (#30)
 - The Choose Declaration list for a model attribute shows `Controller.method()` with `File.java:line` for each entry. (#29)
+
+### Build
+- CI: updated `actions/checkout`, `actions/setup-java` and `gradle/actions` (v5, Node 24), which fixes the Gradle cache restore errors; Gradle retries plugin and dependency downloads.
 
 ### Bug Fixes
 - `*{...}` completion now finds `th:object` on parent tags such as `<form>`, uses the innermost one, supports property chains like `${student.address}`, and works in `data-th-*` attributes. (#25)
