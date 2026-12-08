@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased] - 1.4.0
+
+### New Features
+- `*{...}` completion falls back to the form object of the controller method that handles the enclosing form's `th:action` (matching the form's method) when there is no `th:object`. (#26)
+- `name="..."` completion on form controls: the `th:action` handler's `@RequestParam` names and the form object's properties. (#26)
+
+### Bug Fixes
+- `*{...}` completion now finds `th:object` on parent tags such as `<form>`, uses the innermost one, supports property chains like `${student.address}`, and works in `data-th-*` attributes. (#25)
+
 ## [1.3.0] - 2026-12-08
 
 ### New Features
