@@ -1,0 +1,18 @@
+<list>
+  <option name="THYMELEAF_MODEL_ATTRIBUTE">
+    <value>
+      <option name="FOREGROUND" value="C77DBB"/>
+      <option name="FONT_TYPE" value="1"/>
+    </value>
+  </option>
+  <option name="THYMELEAF_LOCAL_VARIABLE">
+    <value>
+      <option name="FOREGROUND" value="6CB6D8"/>
+    </value>
+  </option>
+  <option name="THYMELEAF_PROPERTY">
+    <value>
+      <option name="FOREGROUND" value="C77DBB"/>
+    </value>
+  </option>
+</list>

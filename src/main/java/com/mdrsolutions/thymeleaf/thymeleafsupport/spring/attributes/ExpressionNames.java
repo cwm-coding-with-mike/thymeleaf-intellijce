@@ -223,6 +223,14 @@ public final class ExpressionNames {
         return scope;
     }
 
+    /** Variables declared by this {@code th:each} / {@code th:with} attribute (empty for other attributes). */
+    public static @NotNull List<LocalVariable> declarations(@NotNull XmlAttribute attribute) {
+        Map<String, LocalVariable> declared = new LinkedHashMap<>();
+        if (isEach(attribute)) addEach(attribute, declared);
+        else if (attribute.getName().equals("th:with") || attribute.getName().equals("data-th-with")) addWith(attribute, declared);
+        return List.copyOf(declared.values());
+    }
+
     private static boolean isEach(XmlAttribute attribute) {
         String name = attribute.getName();
         return name.equals("th:each") || name.equals("data-th-each");

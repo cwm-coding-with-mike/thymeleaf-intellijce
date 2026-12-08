@@ -102,6 +102,11 @@
                                 implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.FormFieldNameCompletionContributor"/>
         <psi.referenceContributor language="XML"
                                   implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.spring.attributes.ExpressionReferenceContributor"/>
+        <annotator language="HTML"
+                   implementationClass="com.mdrsolutions.thymeleaf.thymeleafsupport.highlighting.ThymeleafExpressionAnnotator"/>
+        <colorSettingsPage implementation="com.mdrsolutions.thymeleaf.thymeleafsupport.highlighting.ThymeleafColorSettingsPage"/>
+        <additionalTextAttributes scheme="Default" file="colorSchemes/ThymeleafDefault.xml"/>
+        <additionalTextAttributes scheme="Darcula" file="colorSchemes/ThymeleafDarcula.xml"/>
         <localInspection language="HTML" shortName="ThymeleafDuplicateFragment"
                          displayName="Duplicate Thymeleaf fragment name" groupName="Thymeleaf"
                          enabledByDefault="true" level="WARNING"
